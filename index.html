@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Simulador Tributário — Principia Wealth</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── Paleta Principia Wealth ──────────────────────────── */
+:root{
+  --ap:   #16294D;
+  --azul: #2B5BA8;
+  --amed: #4A7EC8;
+  --aclr: #6FA3D8;
+  --apal: #E8EFF9;
+  --nev:  #F2F2F2;
+  --br:   #FFFFFF;
+  --cz:   #666666;
+  --div:  #D0D0D0;
+  --esc:  #262626;
+  --c-ti: #4A4A4A;
+  --c-tr: #888888;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Verdana,Geneva,Tahoma,sans-serif;background:var(--nev);
+     color:var(--esc);font-size:11px;min-width:960px}
+
+/* ── HEADER ─────────────────────────────────────────── */
+.hdr{background:var(--ap);padding:10px 20px;display:flex;
+     justify-content:space-between;align-items:center}
+.hdr-logo{font-size:11px;font-weight:700;color:#fff;letter-spacing:2.5px}
+.hdr-sub{font-size:8.5px;color:rgba(255,255,255,.5);letter-spacing:1px;text-transform:uppercase}
+
+/* ── TABS ───────────────────────────────────────────── */
+.tabs{display:flex;background:var(--ap);border-bottom:3px solid rgba(255,255,255,.12)}
+.tab-btn{padding:8px 22px;cursor:pointer;color:rgba(255,255,255,.6);font-size:8.5px;
+  font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border:none;
+  background:none;font-family:inherit;border-bottom:3px solid transparent;margin-bottom:-3px}
+.tab-btn:hover{color:#fff;background:rgba(255,255,255,.07)}
+.tab-btn.active{color:#fff;border-bottom-color:#fff;background:rgba(255,255,255,.1)}
+.tab-pane{display:none;flex-direction:column}
+.tab-pane.active{display:flex}
+
+/* ── PARAMS STRIP ────────────────────────────────────── */
+.params-strip{background:var(--br);border-bottom:2px solid var(--div);
+  padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+
+.pc{background:var(--br);border:1px solid var(--div);flex:1;min-width:148px;max-width:220px;
+    display:flex;flex-direction:column}
+.pc-geral{min-width:175px;max-width:240px}
+
+.pc-h{background:var(--ap);color:#fff;padding:4px 9px;font-size:8px;font-weight:700;
+  text-transform:uppercase;letter-spacing:1px;flex-shrink:0}
+
+/* pc-body: wrapper que garante alternância consistente */
+.pc-body{display:flex;flex-direction:column;flex:1}
+/* 1ª linha → azul-palha; 2ª linha → branco; e assim por diante */
+.pc-body > *:nth-child(odd)  {background:var(--apal)}
+.pc-body > *:nth-child(even) {background:var(--br)}
+
+.pc-r{display:flex;justify-content:space-between;align-items:center;
+  padding:3px 9px;border-bottom:1px solid var(--div);min-height:23px;gap:4px}
+.pc-r:last-child{border-bottom:none}
+.pc-l{font-size:7.5px;flex:1;line-height:1.3}
+.pc-i{width:66px;text-align:right;border:1px solid var(--azul);padding:2px 4px;
+  font-family:inherit;font-size:9px;color:var(--azul);background:transparent;border-radius:2px}
+.pc-i:focus{outline:2px solid var(--azul);background:var(--apal)}
+.pc-s{width:88px;border:1px solid var(--azul);padding:2px 3px;font-family:inherit;
+  font-size:8px;color:var(--azul);background:transparent;border-radius:2px}
+.pc-val{font-size:8.5px;font-weight:700;color:var(--azul);padding:0 4px}
+.pc-info{padding:4px 9px;font-size:7.5px;color:var(--cz);line-height:1.4;
+  border-bottom:1px solid var(--div);display:flex;align-items:center;min-height:21px}
+.pc-info:last-child{border-bottom:none}
+
+/* ── RESULTS AREA ────────────────────────────────────── */
+.results{padding:12px;display:flex;flex-direction:column;gap:12px}
+.supra{font-size:8px;font-weight:700;color:var(--ap);letter-spacing:3px;text-transform:uppercase}
+.main-title{font-size:14px;font-weight:700;color:var(--esc);text-transform:uppercase;margin-top:3px}
+.hline{height:1px;background:var(--div);margin-top:5px}
+.card{background:var(--br);border:1px solid var(--div)}
+.card-hdr{background:var(--ap);color:#fff;padding:6px 12px;font-size:9px;
+  font-weight:700;text-transform:uppercase;letter-spacing:1px}
+
+/* ── COMPARISON TABLE ────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--ap);color:#fff;padding:4px 5px;font-size:7.5px;font-weight:700;
+   text-align:center;white-space:nowrap;border:1px solid rgba(255,255,255,.12)}
+th.vf{background:var(--esc)} th.ve{background:var(--azul)}
+th.vv{background:var(--amed)} th.vc{background:var(--aclr);color:var(--esc)}
+th.vti{background:var(--c-ti)} th.vtr{background:var(--c-tr)}
+th.vbest{background:var(--ap)}
+td{padding:4px 5px;border-bottom:1px solid var(--div);text-align:right;font-size:8.5px}
+tr:nth-child(even) td{background:var(--apal)}
+tr:nth-child(odd)  td{background:var(--br)}
+td.t-prazo{text-align:center;font-weight:700;background:var(--nev)!important}
+td.t-best{text-align:center;font-size:8px;font-weight:700;background:var(--apal)!important}
+td.t-idx    {font-size:8px;color:var(--cz);text-align:center}
+td.t-win    {font-weight:700;color:var(--azul)}
+td.t-idx-win{font-size:8px;font-weight:700;color:var(--azul);text-align:center}
+
+/* ── CHART ───────────────────────────────────────────── */
+.chart-wrap{padding:14px;height:295px;position:relative}
+
+/* ── INFO BLOCK ──────────────────────────────────────── */
+.info-block{background:var(--br);border:1px solid var(--div)}
+.info-block-hdr{background:var(--ap);color:#fff;padding:6px 12px;font-size:9px;
+  font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid var(--div)}
+.ig-col{border-right:1px solid var(--div)}
+.ig-col:last-child{border-right:none}
+.ig-col-hdr{padding:4px 9px;font-size:8px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.8px;color:#fff}
+.ig-col-hdr.h1{background:var(--ap)}
+.ig-col-hdr.h2{background:var(--azul)}
+.ig-col-hdr.h3{background:var(--c-ti)}
+.ig-col-hdr.h4{background:var(--c-tr)}
+.ig-tbl{width:100%;border-collapse:collapse;font-size:8px}
+.ig-tbl td{padding:3px 9px;border-bottom:1px solid var(--div)}
+.ig-tbl tr:nth-child(odd)  td{background:var(--br)}
+.ig-tbl tr:nth-child(even) td{background:var(--apal)}
+.ig-tbl td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.ig-footer{padding:7px 12px;font-size:7.5px;color:var(--cz);
+  font-style:italic;border-top:1px solid var(--div);line-height:1.6;background:var(--apal)}
+.ig-footer strong{color:var(--esc);font-style:normal}
+
+/* ── FOOTNOTE ─────────────────────────────────────────── */
+.fn{padding:7px 12px;font-size:7.5px;color:var(--cz);font-style:italic;
+  border-top:1px solid var(--div);line-height:1.6;background:var(--apal)}
+.fn strong{color:var(--esc);font-style:normal}
+
+/* ── DETAIL TAB ──────────────────────────────────────── */
+.det-hd{padding:12px 14px 4px}
+.det-note{font-size:7.5px;color:var(--cz);font-style:italic;
+  padding:4px 14px 8px;line-height:1.5}
+.det-wrap{overflow:auto;max-height:560px;margin:0 14px 14px;border:1px solid var(--div)}
+.dtbl{width:100%;border-collapse:collapse;min-width:980px}
+.dtbl thead th{position:sticky;top:0;z-index:10;font-size:7px;padding:4px 4px;white-space:nowrap}
+.dtbl td{font-size:7.5px;padding:2.5px 4px;border-bottom:1px solid var(--div);text-align:right}
+.dtbl td.da{text-align:center;font-weight:700}
+.dtbl td.ds{text-align:center;color:var(--cz)}
+.dtbl td.dp{font-weight:700}
+.dtbl td.dcc{color:var(--c-ti)}
+.dtbl td.dv{background:rgba(107,166,239,.18)!important}
+.dtbl tr.re td{background:var(--apal)}
+.dtbl tr.ro td{background:var(--br)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <span class="hdr-logo">PRINCIPIA WEALTH</span>
+  <span class="hdr-sub">Simulador de Tributação de Investimentos</span>
+</div>
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('sim')">Simulador</button>
+  <button class="tab-btn"        onclick="showTab('det')">Simulação Detalhada</button>
+</div>
+
+<!-- ══════ TAB 1 ══════ -->
+<div id="tab-sim" class="tab-pane active">
+
+  <!-- PARAMS STRIP (sem informações do TD — ver tabela inferior) -->
+  <div class="params-strip">
+
+    <div class="pc pc-geral">
+      <div class="pc-h">Geral</div>
+      <div class="pc-body">
+        <div class="pc-r">
+          <span class="pc-l">Capital inicial (R$)</span>
+          <input type="text" id="p-cap" class="pc-i" value="1.000.000" onchange="onCapChange()">
+        </div>
+        <div class="pc-r">
+          <span class="pc-l">Rentabilidade bruta (% a.a.)</span>
+          <input type="number" id="p-R" class="pc-i" value="6.00" step="0.5" min="0.1" max="50" onchange="recalc()">
+        </div>
+      </div>
+    </div>
+
+    <div class="pc">
+      <div class="pc-h">Fundo Come-cotas</div>
+      <div class="pc-body">
+        <div class="pc-r">
+          <span class="pc-l">Tipo</span>
+          <select id="p-ftype" class="pc-s" onchange="recalc()">
+            <option value="LP">LP — resgate 15%</option>
+            <option value="CP">CP — resgate 20%</option>
+          </select>
+        </div>
+        <div class="pc-r">
+          <span class="pc-l">Taxa adm. (% a.a.)</span>
+          <input type="number" id="p-admF" class="pc-i" value="1.00" step="0.1" min="0" onchange="recalc()">
+        </div>
+        <div class="pc-info">Come-cotas: 15% (todos os tipos)</div>
+      </div>
+    </div>
+
+    <div class="pc">
+      <div class="pc-h">ETF</div>
+      <div class="pc-body">
+        <div class="pc-r">
+          <span class="pc-l">Taxa adm. (% a.a.)</span>
+          <input type="number" id="p-admE" class="pc-i" value="0.20" step="0.05" min="0" onchange="recalc()">
+        </div>
+        <div class="pc-r">
+          <span class="pc-l">Alíquota IR</span>
+          <select id="p-irE" class="pc-s" onchange="recalc()">
+            <option value="0.15" selected>15,00% — Ações / RF &gt;720d</option>
+            <option value="0.20">20,00% — RF prazo médio 181–720d</option>
+            <option value="0.25">25,00% — RF prazo médio ≤180d</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="pc">
+      <div class="pc-h">VGBL</div>
+      <div class="pc-body">
+        <div class="pc-r">
+          <span class="pc-l">Taxa adm. (% a.a.)</span>
+          <input type="number" id="p-admV" class="pc-i" value="0.30" step="0.1" min="0" onchange="recalc()">
+        </div>
+        <div class="pc-info">IR: regime regressivo fixo 35%→10%</div>
+      </div>
+    </div>
+
+    <div class="pc">
+      <div class="pc-h">CDB — Renovação Automática</div>
+      <div class="pc-body">
+        <div class="pc-r">
+          <span class="pc-l">Prazo</span>
+          <select id="p-cdbP" class="pc-s" onchange="recalc()">
+            <option value="6">6 meses</option>
+            <option value="12" selected>12 meses</option>
+            <option value="18">18 meses</option>
+            <option value="24">24 meses</option>
+            <option value="36">36 meses</option>
+            <option value="48">48 meses</option>
+            <option value="60">60 meses</option>
+            <option value="72">72 meses</option>
+            <option value="84">84 meses</option>
+            <option value="96">96 meses</option>
+            <option value="108">108 meses</option>
+            <option value="120">120 meses</option>
+          </select>
+        </div>
+        <div class="pc-r">
+          <span class="pc-l">Taxa adm. (% a.a.)</span>
+          <input type="number" id="p-admC" class="pc-i" value="0.00" step="0.1" min="0" onchange="recalc()">
+        </div>
+        <div class="pc-r">
+          <span class="pc-l">Alíquota IR</span>
+          <span id="d-aliq-cdb" class="pc-val">17,50%</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /params-strip -->
+
+  <div class="results">
+    <div>
+      <div class="supra">Simulação Comparativa de Tributação</div>
+      <div class="main-title">Patrimônio Líquido Final — Tributação Comparada</div>
+      <div class="hline"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr" id="tbl-title">Patrimônio Líquido Final após IR — por Prazo de Investimento</div>
+      <div class="tbl-wrap">
+        <table id="cmp-tbl">
+          <thead>
+            <tr>
+              <th rowspan="2">Prazo<br>(anos)</th>
+              <th colspan="2" class="vf" id="th-fundo">Fundo Come-cotas</th>
+              <th colspan="2" class="ve">ETF</th>
+              <th colspan="2" class="vv">VGBL</th>
+              <th colspan="2" class="vc">CDB</th>
+              <th colspan="2" class="vti">TD IPCA+</th>
+              <th colspan="2" class="vtr">TD Renda+</th>
+              <th class="vbest" rowspan="2">Melhor</th>
+            </tr>
+            <tr>
+              <th class="vf">PL (R$)</th><th class="vf">Índice</th>
+              <th class="ve">PL (R$)</th><th class="ve">Índice</th>
+              <th class="vv">PL (R$)</th><th class="vv">Índice</th>
+              <th class="vc">PL (R$)</th><th class="vc" style="color:var(--esc)">Índice</th>
+              <th class="vti">PL (R$)</th><th class="vti">Índice</th>
+              <th class="vtr">PL (R$)</th><th class="vtr">Índice</th>
+            </tr>
+          </thead>
+          <tbody id="cmp-tbody"></tbody>
+        </table>
+      </div>
+      <div class="fn">
+        <strong>PL</strong> = valor líquido após IR e taxas. &nbsp;
+        <strong>Índice:</strong> melhor veículo da linha = 100,0; demais mostram % relativo. &nbsp;
+        <strong>Fundo:</strong> CC 15%; LP sem IR adicional; CP paga diferencial de 5% no resgate. &nbsp;
+        <strong>CDB:</strong> IR pago em cada vencimento, capital líquido reinvestido. &nbsp;
+        <strong>TD Renda+:</strong> custódia paga sobre o valor total no resgate (não reduz base do IR).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">Comparativo Gráfico — Patrimônio Líquido Final (R$)</div>
+      <div class="chart-wrap"><canvas id="main-chart"></canvas></div>
+    </div>
+
+    <!-- TRIBUTAÇÃO E CUSTOS — fonte única de verdade -->
+    <div class="info-block">
+      <div class="info-block-hdr">Tributação e Custos — Regras Fixas do Simulador</div>
+      <div class="info-grid">
+
+        <div class="ig-col">
+          <div class="ig-col-hdr h1">VGBL — Regime Regressivo</div>
+          <table class="ig-tbl">
+            <tr><td>≤ 2 anos</td><td>35,00%</td></tr>
+            <tr><td>2 – 4 anos</td><td>30,00%</td></tr>
+            <tr><td>4 – 6 anos</td><td>25,00%</td></tr>
+            <tr><td>6 – 8 anos</td><td>20,00%</td></tr>
+            <tr><td>8 – 10 anos</td><td>15,00%</td></tr>
+            <tr><td>Acima de 10 anos</td><td style="color:var(--azul)">10,00%</td></tr>
+          </table>
+        </div>
+
+        <div class="ig-col">
+          <div class="ig-col-hdr h2">Renda Fixa / ETF — Tabela IR</div>
+          <table class="ig-tbl">
+            <tr><td>Até 180 dias</td><td>22,50%</td></tr>
+            <tr><td>181 – 360 dias</td><td>20,00%</td></tr>
+            <tr><td>361 – 720 dias</td><td>17,50%</td></tr>
+            <tr><td>Acima de 720 dias</td><td style="color:var(--azul)">15,00%</td></tr>
+          </table>
+          <div style="padding:4px 9px;font-size:7px;color:var(--cz);font-style:italic;border-top:1px solid var(--div)">
+            ETF de RF: alíquota pelo prazo médio de repactuação da carteira do fundo, não pelo prazo do investidor.
+          </div>
+        </div>
+
+        <div class="ig-col">
+          <div class="ig-col-hdr h3">TD IPCA+ — Custódia B3</div>
+          <table class="ig-tbl">
+            <tr><td>Taxa anual</td><td>0,20% a.a.</td></tr>
+            <tr><td>Cobrança</td><td>Pro-rata diária</td></tr>
+            <tr><td>Momento</td><td>Resgate / venc.</td></tr>
+            <tr><td>IR no resgate</td><td>15,00%</td></tr>
+          </table>
+          <div style="padding:4px 9px;font-size:7px;color:var(--cz);font-style:italic;border-top:1px solid var(--div)">
+            Modelada como redutora da taxa bruta: retorno líquido = R − 0,20% a.a.
+          </div>
+        </div>
+
+        <div class="ig-col">
+          <div class="ig-col-hdr h4">TD Renda+ — Custódia no Resgate</div>
+          <table class="ig-tbl">
+            <tr><td>Aplicação &lt; 10 anos</td><td style="color:#c0392b">0,50% a.a.</td></tr>
+            <tr><td>Aplicação 10 – 20 anos</td><td>0,20% a.a.</td></tr>
+            <tr><td>Aplicação &gt; 20 anos</td><td style="color:var(--azul)">0,10% a.a.</td></tr>
+            <tr><td>IR no resgate</td><td>15,00%</td></tr>
+          </table>
+          <div style="padding:4px 9px;font-size:7px;color:var(--cz);font-style:italic;border-top:1px solid var(--div)">
+            Sobre o valor total resgatado, pro-rata pelo prazo. Não reduz base do IR. Conversões: 2030–2065.
+          </div>
+        </div>
+
+      </div>
+      <div class="ig-footer">
+        <strong>★ Regra do +1 dia:</strong> o simulador aplica automaticamente +1 dia além de cada prazo para enquadramento na alíquota imediatamente inferior — válido para VGBL (>10 anos → 10%), CDB (ex.: 12 meses + 1 dia → 17,50%) e demais veículos com tabela regressiva. &nbsp;
+        <strong>★★ Todos os prazos do simulador</strong> (5–50 anos) enquadram-se na alíquota mínima de cada tabela.
+      </div>
+    </div>
+
+  </div><!-- /results -->
+</div><!-- /tab-sim -->
+
+<!-- ══════ TAB 2 ══════ -->
+<div id="tab-det" class="tab-pane">
+  <div class="det-hd">
+    <div class="supra">Evolução Semestral</div>
+    <div class="main-title">Simulação Detalhada — 100 Semestres (50 Anos)</div>
+    <div class="hline" style="margin-top:4px"></div>
+  </div>
+  <div class="det-note">
+    <strong>PL</strong> = valor líquido que o investidor receberia ao resgatar naquele semestre.
+    Fundo LP: sem IR adicional. Fundo CP: IR residual (diferencial 5%).
+    ETF / VGBL / TD IPCA+ / TD Renda+: bruto − IR na alíquota do prazo.
+    CDB: PL já líquido (vencimentos em azul-claro).
+  </div>
+  <div class="det-wrap">
+    <table class="dtbl" id="det-tbl">
+      <thead><tr>
+        <th style="background:var(--ap)">Ano</th>
+        <th style="background:var(--ap)">Sem.</th>
+        <th class="vf">Fundo Bruto</th><th class="vf">CC Sem.</th><th class="vf">Fundo PL</th>
+        <th class="ve">ETF Bruto</th><th class="ve">ETF PL</th>
+        <th class="vv">VGBL Bruto</th><th class="vv">VGBL PL</th>
+        <th class="vc">CDB PL</th>
+        <th class="vti">IPCA+ Bruto</th><th class="vti">IPCA+ PL</th>
+        <th class="vtr">Renda+ Bruto</th><th class="vtr">Renda+ PL</th>
+      </tr></thead>
+      <tbody id="det-tbody"></tbody>
+    </table>
+  </div>
+  <div class="fn" style="margin:0 14px 14px">
+    CDB PL = líquido de IR pago em cada vencimento. Ciclo reinicia com capital líquido.
+    TD Renda+ Bruto = sem arrasto de custódia. PL = bruto − custódia tiered − IR.
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ── Formatação ──────────────────────────────────────── */
+var FN=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+function fR(v){return(v==null||isNaN(v))?'—':FN.format(Math.round(v))}
+function fI(v){return v.toFixed(1).replace('.',',')}
+function fP(v){return(v*100).toFixed(2).replace('.',',')+'%'}
+
+/* ── Constantes ──────────────────────────────────────── */
+var PRAZOS=[5,10,15,20,25,30,35,40,45,50];
+var CC_ALIQ=0.15, CUST_IPCA=0.002;
+var VCOLS=[
+  {key:'fundo',    label:'',          color:'#262626'},
+  {key:'etf',      label:'ETF',       color:'#2B5BA8'},
+  {key:'vgbl',     label:'VGBL',      color:'#4A7EC8'},
+  {key:'cdb',      label:'CDB',       color:'#6FA3D8'},
+  {key:'td_ipca',  label:'TD IPCA+',  color:'#4A4A4A'},
+  {key:'td_renda', label:'TD Renda+', color:'#888888'},
+];
+
+/* ── Tabelas de tributação ───────────────────────────── */
+function vgblAliq(y){
+  if(y<=2)return 0.35; if(y<=4)return 0.30; if(y<=6)return 0.25;
+  if(y<=8)return 0.20; if(y<10)return 0.15; return 0.10;
+}
+function rfAliq(y){
+  if(y<0.5)return 0.225; if(y<1.0)return 0.200;
+  if(y<2.0)return 0.175; return 0.150;
+}
+function rdCust(y){
+  if(y<10)return 0.005; if(y<=20)return 0.002; return 0.001;
+}
+
+/* ── Capital: formato milhar ─────────────────────────── */
+function onCapChange(){
+  var el=document.getElementById('p-cap');
+  var n=parseInt(el.value.replace(/\D/g,''),10);
+  if(!isNaN(n)&&n>0) el.value=n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  recalc();
+}
+function parseCapVal(){
+  return parseInt(document.getElementById('p-cap').value.replace(/\D/g,''),10)||1000000;
+}
+
+/* ── Parâmetros ──────────────────────────────────────── */
+function getP(){
+  var cap=parseCapVal();
+  var R=Math.max(0.001,(+document.getElementById('p-R').value||6)/100);
+  var ftype=document.getElementById('p-ftype').value;
+  var admF=Math.max(0,(+document.getElementById('p-admF').value||0)/100);
+  var admE=Math.max(0,(+document.getElementById('p-admE').value||0)/100);
+  var irE=+(document.getElementById('p-irE').value)||0.15;
+  var admV=Math.max(0,(+document.getElementById('p-admV').value||0)/100);
+  var cdbM=+document.getElementById('p-cdbP').value||12;
+  var admC=Math.max(0,(+document.getElementById('p-admC').value||0)/100);
+  var aliq_cdb=cdbM<=6?0.20:(cdbM<=18?0.175:0.15);
+  var aliq_res_F=ftype==='LP'?0.15:0.20;
+  document.getElementById('d-aliq-cdb').textContent=fP(aliq_cdb);
+  document.getElementById('th-fundo').textContent='Fundo ('+(ftype==='LP'?'LP':'CP')+')';
+  VCOLS[0].label='Fundo '+(ftype==='LP'?'LP':'CP');
+  return{cap,R,ftype,admF,admE,irE,admV,cdbM,admC,aliq_cdb,aliq_res_F};
+}
+
+/* ── Cálculo por ano ─────────────────────────────────── */
+function calcY(y,p){
+  var{cap,R,admF,admE,irE,admV,cdbM,admC,aliq_cdb,aliq_res_F}=p;
+  var n=2*y;
+  // Fundo
+  var rsF=Math.pow(1+R-admF,0.5)-1;
+  var fCCp=cap*Math.pow(1+rsF*(1-CC_ALIQ),n);
+  var fGn=fCCp-cap, fCCt=(CC_ALIQ/(1-CC_ALIQ))*fGn;
+  var fPL=fCCp-Math.max(0,fGn*aliq_res_F-fCCt);
+  // ETF
+  var eB=cap*Math.pow(1+R-admE,y);
+  var ePL=eB-Math.max(0,(eB-cap)*irE);
+  // VGBL
+  var vB=cap*Math.pow(1+R-admV,y);
+  var vPL=vB-Math.max(0,(vB-cap)*vgblAliq(y));
+  // CDB
+  var FACT=Math.pow(1+R-admC,cdbM/12)*(1-aliq_cdb)+aliq_cdb;
+  var k=Math.floor(y*12/cdbM),rem=y*12-k*cdbM;
+  var cPL=cap*Math.pow(FACT,k)*Math.pow(1+R-admC,rem/12);
+  // TD IPCA+
+  var tiB=cap*Math.pow(1+R-CUST_IPCA,y);
+  var tiPL=tiB-Math.max(0,(tiB-cap)*0.15);
+  // TD Renda+
+  var trB=cap*Math.pow(1+R,y);
+  var trPL=trB-trB*rdCust(y)*y-Math.max(0,(trB-cap)*0.15);
+  return{fundo:{pl:fPL},etf:{pl:ePL},vgbl:{pl:vPL},cdb:{pl:cPL},td_ipca:{pl:tiPL},td_renda:{pl:trPL}};
+}
+
+/* ── Simulação semestral ─────────────────────────────── */
+function calcSem(p){
+  var{cap,R,admF,admE,irE,admV,cdbM,admC,aliq_cdb,aliq_res_F}=p;
+  var rsF=Math.pow(1+R-admF,0.5)-1, rsE=Math.pow(1+R-admE,0.5)-1;
+  var rsV=Math.pow(1+R-admV,0.5)-1, rsC=Math.pow(1+R-admC,0.5)-1;
+  var rsTI=Math.pow(1+R-CUST_IPCA,0.5)-1, rsTR=Math.pow(1+R,0.5)-1;
+  var psem=cdbM/6;
+  var fPat=cap,ePat=cap,vPat=cap,tiPat=cap,trPat=cap;
+  var cPat=cap,cSt=cap,cSems=0;
+  var rows=[];
+  for(var s=1;s<=100;s++){
+    var ano=Math.ceil(s/2),semN=((s-1)%2)+1,y=s/2;
+    var fG=fPat*rsF,fCC=fG*CC_ALIQ; fPat=fPat+fG-fCC;
+    ePat*=(1+rsE); vPat*=(1+rsV);
+    cPat*=(1+rsC); cSems++;
+    var cV=false;
+    if(cSems===psem){cPat-=(cPat-cSt)*aliq_cdb;cSt=cPat;cSems=0;cV=true;}
+    tiPat*=(1+rsTI); trPat*=(1+rsTR);
+    var fGn=fPat-cap,fCCt=(CC_ALIQ/(1-CC_ALIQ))*fGn;
+    var fPL=fPat-Math.max(0,fGn*aliq_res_F-fCCt);
+    var ePL=ePat-Math.max(0,(ePat-cap)*rfAliq(y));
+    var vPL=vPat-Math.max(0,(vPat-cap)*vgblAliq(y));
+    var tiPL=tiPat-Math.max(0,(tiPat-cap)*rfAliq(y));
+    var trPL=trPat-trPat*rdCust(y)*y-Math.max(0,(trPat-cap)*rfAliq(y));
+    rows.push({s,ano,semN,fPat,fCC,fPL,ePat,ePL,vPat,vPL,cPat,cV,tiPat,tiPL,trPat,trPL});
+  }
+  return rows;
+}
+
+/* ── Render tabela comparativa ───────────────────────── */
+var gChart=null;
+function renderCmp(p){
+  var tbody=document.getElementById('cmp-tbody');
+  tbody.innerHTML='';
+  var cd={};VCOLS.forEach(function(v){cd[v.key]=[]});
+  PRAZOS.forEach(function(y){
+    var r=calcY(y,p);
+    var nets={fundo:r.fundo.pl,etf:r.etf.pl,vgbl:r.vgbl.pl,
+              cdb:r.cdb.pl,td_ipca:r.td_ipca.pl,td_renda:r.td_renda.pl};
+    VCOLS.forEach(function(v){cd[v.key].push(nets[v.key])});
+    var mx=Math.max.apply(null,Object.values(nets));
+    var bk=Object.keys(nets).reduce(function(a,b){return nets[a]>nets[b]?a:b});
+    var bn={fundo:VCOLS[0].label,etf:'ETF',vgbl:'VGBL',cdb:'CDB',td_ipca:'TD IPCA+',td_renda:'TD Renda+'};
+    var tr=document.createElement('tr');
+    var cells='<td class="t-prazo">'+y+'</td>';
+    Object.keys(nets).forEach(function(k){
+      var v=nets[k],idx=(v/mx)*100,iw=v===mx;
+      cells+='<td class="'+(iw?'t-win':'')+'">'+fR(v)+'</td>';
+      cells+='<td class="'+(iw?'t-idx-win':'t-idx')+'">'+fI(idx)+'</td>';
+    });
+    cells+='<td class="t-best">'+bn[bk]+'</td>';
+    tr.innerHTML=cells;
+    tbody.appendChild(tr);
+  });
+  renderChart(cd);
+}
+
+/* ── Render gráfico ──────────────────────────────────── */
+function renderChart(d){
+  var ctx=document.getElementById('main-chart').getContext('2d');
+  if(gChart){gChart.destroy();gChart=null}
+  gChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:PRAZOS.map(function(y){return y+' anos'}),
+      datasets:VCOLS.map(function(v){return{
+        label:v.label,data:d[v.key],backgroundColor:v.color,
+        borderColor:v.color,borderWidth:0,barPercentage:0.82,categoryPercentage:0.88
+      }})
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{position:'bottom',labels:{font:{family:'Verdana',size:8},boxWidth:11,padding:7}},
+        tooltip:{
+          bodyFont:{family:'Verdana',size:9},titleFont:{family:'Verdana',size:9},
+          callbacks:{label:function(c){return' '+c.dataset.label+': R$ '+FN.format(Math.round(c.raw))}}
+        }
+      },
+      scales:{
+        x:{ticks:{font:{family:'Verdana',size:8}},grid:{display:false}},
+        y:{ticks:{font:{family:'Verdana',size:8},callback:function(v){
+          if(v>=1e9)return'R$ '+(v/1e9).toFixed(1).replace('.',',')+'B';
+          if(v>=1e6)return'R$ '+(v/1e6).toFixed(0)+'M';
+          return'R$ '+(v/1e3).toFixed(0)+'k';
+        }},grid:{color:'#E0E0E0'}}
+      }
+    }
+  });
+}
+
+/* ── Render detalhe ──────────────────────────────────── */
+function renderDet(p){
+  var rows=calcSem(p);
+  var tbody=document.getElementById('det-tbody');
+  tbody.innerHTML='';
+  rows.forEach(function(r){
+    var ev=r.ano%2===0;
+    var tr=document.createElement('tr');
+    tr.className=ev?'re':'ro';
+    tr.innerHTML=
+      '<td class="da">'+r.ano+'</td>'+
+      '<td class="ds">'+r.semN+'º</td>'+
+      '<td>'+fR(r.fPat)+'</td>'+
+      '<td class="dcc">'+fR(r.fCC)+'</td>'+
+      '<td class="dp">'+fR(r.fPL)+'</td>'+
+      '<td>'+fR(r.ePat)+'</td>'+
+      '<td class="dp">'+fR(r.ePL)+'</td>'+
+      '<td>'+fR(r.vPat)+'</td>'+
+      '<td class="dp">'+fR(r.vPL)+'</td>'+
+      '<td class="dp'+(r.cV?' dv':'')+'">'+fR(r.cPat)+'</td>'+
+      '<td>'+fR(r.tiPat)+'</td>'+
+      '<td class="dp">'+fR(r.tiPL)+'</td>'+
+      '<td>'+fR(r.trPat)+'</td>'+
+      '<td class="dp">'+fR(r.trPL)+'</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── Abas ────────────────────────────────────────────── */
+function showTab(n){
+  document.querySelectorAll('.tab-btn').forEach(function(b,i){
+    b.classList.toggle('active',(i===0&&n==='sim')||(i===1&&n==='det'));
+  });
+  document.querySelectorAll('.tab-pane').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('tab-'+n).classList.add('active');
+}
+
+/* ── Init ────────────────────────────────────────────── */
+function recalc(){var p=getP();renderCmp(p);renderDet(p);}
+window.addEventListener('DOMContentLoaded',recalc);
+</script>
+</body>
+</html>
